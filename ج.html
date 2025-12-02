@@ -1,0 +1,245 @@
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PROJECT HMI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{height:100vh;background:#f5f5f5;font-family:'Arial',sans-serif;overflow:hidden;}
+#topBar{position:fixed;top:0;width:100%;height:70px;background:linear-gradient(135deg,#4a4a4a 0%,#2a2a2a 100%);box-shadow:0 2px 10px rgba(0,0,0,0.3);display:flex;align-items:center;justify-content:space-between;padding:0 30px;z-index:100;}
+#projectTitle{font-size:32px;font-weight:bold;color:#e0e0e0;font-family:'Georgia',serif;letter-spacing:2px;text-shadow:0 0 10px rgba(255,255,255,0.3);}
+#statusInfo{display:flex;gap:30px;align-items:center;}
+.statusItem{color:#ecf0f1;font-size:14px;display:flex;align-items:center;gap:8px;}
+.statusDot{width:10px;height:10px;border-radius:50%;background-color:#9e9e9e;box-shadow:0 0 10px #9e9e9e;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.5;}}
+#datetime{font-weight:bold;color:#d0d0d0;}
+#leftPanel{position:fixed;left:0;top:70px;width:280px;height:calc(100vh - 70px);background:linear-gradient(135deg,#3a3a3a 0%,#2a2a2a 100%);padding:20px;overflow-y:auto;box-shadow:2px 0 10px rgba(0,0,0,0.2);}
+.panel-section{background:rgba(255,255,255,0.05);border-radius:10px;padding:15px;margin-bottom:15px;border:1px solid rgba(255,255,255,0.1);}
+.panel-title{color:#d0d0d0;font-size:16px;font-weight:bold;margin-bottom:15px;border-bottom:2px solid #9e9e9e;padding-bottom:5px;}
+.info-row{display:flex;justify-content:space-between;color:#ecf0f1;font-size:13px;margin-bottom:10px;}
+.info-value{color:#b0b0b0;font-weight:bold;}
+#systemStatus{display:inline-block;padding:5px 15px;border-radius:5px;font-weight:bold;font-size:12px;}
+.status-running{background-color:#757575;color:white;}
+.status-stopped{background-color:#424242;color:white;}
+#rightPanel{position:fixed;right:0;top:70px;width:320px;height:calc(100vh - 70px);background:linear-gradient(135deg,#3a3a3a 0%,#2a2a2a 100%);padding:20px;overflow-y:auto;box-shadow:-2px 0 10px rgba(0,0,0,0.2);}
+#eventLog{height:300px;overflow-y:auto;background:rgba(0,0,0,0.3);border-radius:5px;padding:10px;}
+.log-entry{color:#d0d0d0;font-size:11px;margin-bottom:8px;padding:8px;background:rgba(255,255,255,0.05);border-radius:5px;border-left:3px solid #9e9e9e;}
+.log-time{color:#b0b0b0;font-weight:bold;}
+#chartContainer{height:200px;background:rgba(0,0,0,0.3);border-radius:10px;padding:10px;position:relative;}
+#tempChart{width:100%;height:100%;}
+#centerArea{position:fixed;left:280px;right:320px;top:70px;height:calc(100vh - 70px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;}
+#gaugesRow{display:flex;gap:20px;justify-content:center;}
+.gauge{width:200px;background:linear-gradient(135deg,#4a4a4a 0%,#3a3a3a 100%);border-radius:15px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,0.3);text-align:center;}
+.gauge-value{font-size:48px;font-weight:bold;color:#d0d0d0;text-shadow:0 0 20px rgba(255,255,255,0.3);}
+.gauge-label{color:#b0b0b0;font-size:14px;margin-top:10px;}
+.gauge-bar{width:100%;height:10px;background-color:#2a2a2a;border-radius:5px;margin-top:10px;overflow:hidden;}
+.gauge-fill{height:100%;width:0%;background:linear-gradient(90deg,#757575 0%,#9e9e9e 100%);border-radius:5px;transition:width 0.5s ease;}
+#motorArea{display:flex;align-items:center;gap:30px;}
+#motorImage{width:300px;height:auto;cursor:pointer;transition:transform 0.2s;}
+#motorImage:hover{transform:scale(1.05);}
+.controlButtons{display:flex;flex-direction:column;gap:15px;}
+.smallImage{width:150px;height:auto;cursor:pointer;transition:transform 0.2s;}
+.smallImage:hover{transform:scale(1.05);}
+#bottomControls{display:flex;gap:15px;justify-content:center;}
+.control-btn{padding:15px 30px;font-size:16px;font-weight:bold;border:none;border-radius:10px;cursor:pointer;transition:all 0.3s;color:white;}
+#emergencyStop{background-color:#616161;box-shadow:0 5px 15px rgba(97,97,97,0.4);}
+#emergencyStop:hover{background-color:#424242;transform:scale(1.05);}
+#resetBtn{background-color:#757575;box-shadow:0 5px 15px rgba(117,117,117,0.4);}
+#resetBtn:hover{background-color:#616161;}
+#settingsBtn{background-color:#9e9e9e;box-shadow:0 5px 15px rgba(158,158,158,0.4);}
+#settingsBtn:hover{background-color:#757575;}
+#speedModal{display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:400px;background:linear-gradient(135deg,#4a4a4a 0%,#3a3a3a 100%);border-radius:25px;padding:40px;box-shadow:0 15px 50px rgba(0,0,0,0.5);z-index:1000;border:3px solid #9e9e9e;}
+#speedModal.disabled{opacity:0.5;}
+#modalOverlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background-color:rgba(0,0,0,0.7);z-index:999;}
+#speedModalTitle{color:#e0e0e0;font-size:28px;text-align:center;margin-bottom:30px;font-weight:bold;}
+#speedSlider{width:100%;height:10px;border-radius:5px;outline:none;background:#2a2a2a;-webkit-appearance:none;cursor:pointer;}
+#speedSlider::-webkit-slider-thumb{-webkit-appearance:none;width:25px;height:25px;border-radius:50%;background:#9e9e9e;cursor:pointer;box-shadow:0 0 15px rgba(158,158,158,0.8);}
+#speedSlider::-moz-range-thumb{width:25px;height:25px;border-radius:50%;background:#9e9e9e;cursor:pointer;border:none;box-shadow:0 0 15px rgba(158,158,158,0.8);}
+#speedSlider.disabled{cursor:not-allowed;opacity:0.3;}
+#speedSlider.disabled::-webkit-slider-thumb{cursor:not-allowed;background:#424242;box-shadow:none;}
+#speedSlider.disabled::-moz-range-thumb{cursor:not-allowed;background:#424242;box-shadow:none;}
+#speedDisplay{color:#d0d0d0;font-size:48px;text-align:center;margin:20px 0;font-weight:bold;text-shadow:0 0 20px rgb(255,255,255);}
+#speedLabel{color:#b0b0b0;font-size:18px;text-align:center;margin-bottom:20px;}
+#closeModal{width:100%;padding:15px;margin-top:20px;background-color:#9e9e9e;border:none;color:white;font-size:18px;border-radius:10px;cursor:pointer;font-weight:bold;transition:background-color 0.3s;}
+#closeModal:hover{background-color:#757575;}
+#motorStatus{text-align:center;color:#757575;font-size:16px;margin-top:10px;font-weight:bold;display:none;}
+</style>
+</head>
+<body>
+
+<div id="topBar">
+  <div id="projectTitle">PROJECT HMI</div>
+  <div id="statusInfo">
+    <div class="statusItem"><div class="statusDot"></div><span>ONLINE</span></div>
+    <div class="statusItem"><span>👤 Admin</span></div>
+    <div class="statusItem"><span id="datetime">--:--:--</span></div>
+  </div>
+</div>
+
+<div id="leftPanel">
+  <div class="panel-section">
+    <div class="panel-title">⚙️ معلومات النظام</div>
+    <div class="info-row"><span>الحالة:</span><span id="systemStatus" class="status-stopped">STOPPED</span></div>
+    <div class="info-row"><span>ساعات التشغيل:</span><span class="info-value" id="runHours">0.0 ساعة</span></div>
+    <div class="info-row"><span>آخر صيانة:</span><span class="info-value">01/12/2024</span></div>
+  </div>
+  <div class="panel-section">
+    <div class="panel-title">⚡ الطاقة</div>
+    <div class="info-row"><span>استهلاك الطاقة:</span><span class="info-value" id="powerConsumption">0 kW</span></div>
+    <div class="info-row"><span>التيار:</span><span class="info-value" id="currentValue">0 A</span></div>
+    <div class="info-row"><span>الجهد:</span><span class="info-value">220 V</span></div>
+  </div>
+  <div class="panel-section">
+    <div class="panel-title">📊 الأداء</div>
+    <div class="info-row"><span>الاهتزاز:</span><span class="info-value" id="vibration">0 mm/s</span></div>
+    <div class="info-row"><span>الضغط:</span><span class="info-value" id="pressure">1.0 bar</span></div>
+    <div class="info-row"><span>الكفاءة:</span><span class="info-value" id="efficiency">0%</span></div>
+  </div>
+</div>
+
+<div id="rightPanel">
+  <div class="panel-section">
+    <div class="panel-title">📝 سجل الأحداث</div>
+    <div id="eventLog"></div>
+  </div>
+  <div class="panel-section" style="margin-top:20px;">
+    <div class="panel-title">📈 الرسم البياني</div>
+    <div id="chartContainer"><canvas id="tempChart"></canvas></div>
+  </div>
+</div>
+
+<div id="centerArea">
+  <div id="gaugesRow">
+    <div class="gauge"><div class="gauge-value" id="tempValue">0°C</div><div class="gauge-label">درجة الحرارة</div><div class="gauge-bar"><div class="gauge-fill" id="tempFill"></div></div></div>
+    <div class="gauge"><div class="gauge-value" id="speedValue">0%</div><div class="gauge-label">السرعة</div><div class="gauge-bar"><div class="gauge-fill" id="speedFill"></div></div></div>
+    <div class="gauge"><div class="gauge-value" id="pressureValue">1.0</div><div class="gauge-label">(RPM)</div><div class="gauge-bar"><div class="gauge-fill" id="pressureFill"></div></div></div>
+  </div>
+  <div id="motorArea">
+    <img id="motorImage" src="m1.png" alt="الماطور">
+    <div class="controlButtons">
+      <img id="l1" class="smallImage" src="l1.png" alt="تشغيل">
+      <img id="l2" class="smallImage" src="l2.png" alt="إطفاء">
+    </div>
+  </div>
+  <div id="bottomControls">
+    <button id="emergencyStop" class="control-btn">🛑 EMERGENCY STOP</button>
+    <button id="resetBtn" class="control-btn">🔄 RESET</button>
+    <button id="settingsBtn" class="control-btn">⚙️ SETTINGS</button>
+  </div>
+</div>
+
+<div id="modalOverlay"></div>
+<div id="speedModal">
+  <div id="speedModalTitle">التحكم بسرعة الماطور</div>
+  <div id="speedLabel">السرعة الحالية</div>
+  <div id="speedDisplay">0%</div>
+  <input type="range" id="speedSlider" min="0" max="100" value="0">
+  <div id="motorStatus">⚠️ يجب تشغيل الماطور أولاً</div>
+  <button id="closeModal">إغلاق</button>
+</div>
+
+<script>
+const motorImage=document.getElementById('motorImage');
+const l1=document.getElementById('l1');
+const l2=document.getElementById('l2');
+const tempValue=document.getElementById('tempValue');
+const tempFill=document.getElementById('tempFill');
+const speedValue=document.getElementById('speedValue');
+const speedFill=document.getElementById('speedFill');
+const pressureValue=document.getElementById('pressureValue');
+const pressureFill=document.getElementById('pressureFill');
+const speedModal=document.getElementById('speedModal');
+const modalOverlay=document.getElementById('modalOverlay');
+const speedSlider=document.getElementById('speedSlider');
+const speedDisplay=document.getElementById('speedDisplay');
+const closeModal=document.getElementById('closeModal');
+const motorStatus=document.getElementById('motorStatus');
+const eventLog=document.getElementById('eventLog');
+const systemStatus=document.getElementById('systemStatus');
+const runHours=document.getElementById('runHours');
+const powerConsumption=document.getElementById('powerConsumption');
+const currentValue=document.getElementById('currentValue');
+const vibration=document.getElementById('vibration');
+const pressure=document.getElementById('pressure');
+const efficiency=document.getElementById('efficiency');
+const emergencyStop=document.getElementById('emergencyStop');
+const resetBtn=document.getElementById('resetBtn');
+const settingsBtn=document.getElementById('settingsBtn');
+
+let isOn=false,currentTemp=0,motorSpeed=0,startTime=null,totalRunTime=0,tempHistory=[];
+
+function updateDateTime(){const now=new Date();const timeStr=now.toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit',second:'2-digit'});const dateStr=now.toLocaleDateString('ar-IQ');document.getElementById('datetime').textContent=dateStr+' '+timeStr;}
+function addLogEntry(message,type='info'){const now=new Date();const timeStr=now.toLocaleTimeString('ar-IQ');const entry=document.createElement('div');entry.className='log-entry';entry.innerHTML=`<span class="log-time">[${timeStr}]</span> ${message}`;eventLog.insertBefore(entry,eventLog.firstChild);if(eventLog.children.length>50){eventLog.removeChild(eventLog.lastChild);}}
+
+function updateTemperature(temp){currentTemp=temp;tempValue.textContent=temp+'°C';let percentage=(temp/150)*100;if(percentage>100)percentage=100;if(percentage<0)percentage=0;tempFill.style.width=percentage+'%';if(temp<50){tempValue.style.color='#3498db';}else if(temp<80){tempValue.style.color='#f39c12';}else{tempValue.style.color='#e74c3c';}tempHistory.push(temp);if(tempHistory.length>20)tempHistory.shift();}
+
+function updateSpeed(speed){motorSpeed=speed;speedValue.textContent=speed+'%';speedDisplay.textContent=speed+'%';speedFill.style.width=speed+'%';}
+
+function updatePressure(press){pressureValue.textContent=press.toFixed(1);let percentage=(press/5)*100;pressureFill.style.width=percentage+'%';}
+
+function openSpeedModal(){speedModal.style.display='block';modalOverlay.style.display='block';if(!isOn){speedSlider.classList.add('disabled');speedSlider.disabled=true;motorStatus.style.display='block';}else{speedSlider.classList.remove('disabled');speedSlider.disabled=false;motorStatus.style.display='none';}}
+function closeSpeedModal(){speedModal.style.display='none';modalOverlay.style.display='none';}
+
+closeModal.addEventListener('click',closeSpeedModal);
+modalOverlay.addEventListener('click',closeSpeedModal);
+
+speedSlider.addEventListener('input',(e)=>{if(isOn){updateSpeed(parseInt(e.target.value));addLogEntry(`تم تغيير السرعة إلى ${e.target.value}%`);}});
+
+motorImage.addEventListener('click',()=>{openSpeedModal();});
+
+l1.addEventListener('click',()=>{
+  motorImage.src='m2.png';
+  isOn=true;
+  systemStatus.textContent='RUNNING';
+  systemStatus.className='status-running';
+  startTime=Date.now();
+  addLogEntry('✅ تم تشغيل الماطور');
+  if(speedModal.style.display==='block'){speedSlider.classList.remove('disabled');speedSlider.disabled=false;motorStatus.style.display='none';}
+});
+
+l2.addEventListener('click',()=>{
+  motorImage.src='m1.png';
+  isOn=false;
+  systemStatus.textContent='STOPPED';
+  systemStatus.className='status-stopped';
+  if(startTime){totalRunTime+=(Date.now()-startTime)/3600000;startTime=null;}
+  updateSpeed(0);
+  addLogEntry('⏹️ تم إيقاف الماطور');
+  if(speedModal.style.display==='block'){speedSlider.classList.add('disabled');speedSlider.disabled=true;motorStatus.style.display='block';}
+});
+
+emergencyStop.addEventListener('click',()=>{if(isOn){l2.click();addLogEntry('🛑 تم تفعيل إيقاف الطوارئ');alert('تم تفعيل إيقاف الطوارئ!');}});
+
+resetBtn.addEventListener('click',()=>{totalRunTime=0;tempHistory=[];updateSpeed(0);addLogEntry('🔄 تم إعادة تعيين النظام');alert('تم إعادة تعيين النظام');});
+
+settingsBtn.addEventListener('click',()=>{alert('صفحة الإعدادات قيد التطوير');});
+
+setInterval(()=>{
+  updateDateTime();
+  if(isOn){
+    let temp=Math.min(150,Math.floor(Math.random()*20)+50+(motorSpeed*0.3));
+    updateTemperature(temp);
+    powerConsumption.textContent=((motorSpeed/100)*7.5).toFixed(1)+' kW';
+    currentValue.textContent=((motorSpeed/100)*32).toFixed(1)+' A';
+    vibration.textContent=((motorSpeed/100)*4.5).toFixed(1)+' mm/s';
+    updatePressure(1+(motorSpeed/100)*3);
+    pressure.textContent=(1+(motorSpeed/100)*3).toFixed(1)+' bar';
+    efficiency.textContent=Math.min(75+(motorSpeed/100)*15,95).toFixed(0)+'%';
+    if(startTime) runHours.textContent=(totalRunTime+(Date.now()-startTime)/3600000).toFixed(1)+' ساعة';
+  }else{
+    updateTemperature(Math.max(0,currentTemp-2));
+    powerConsumption.textContent='0 kW';
+    currentValue.textContent='0 A';
+    vibration.textContent='0 mm/s';
+    updatePressure(1);
+    pressure.textContent='1.0 bar';
+    efficiency.textContent='0%';
+  }
+},1000);
+
+addLogEntry('🚀 تم تشغيل النظام');
+updateDateTime();
+</script>
+
+</body>
+</html>
